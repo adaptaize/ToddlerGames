@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Easy Fun Kids Games – Games Dreamed Up by a 3-Year-Old!</title>
+<meta name="description" content="Easy Fun Kids Games: silly, simple browser games invented by a 3-year-old game designer. Dodge poo, fly helicopters, be a virus and learn about your body!">
+<meta property="og:title" content="Easy Fun Kids Games – Made by a 3-Year-Old">
+<meta property="og:description" content="Silly, simple games invented by a 3-year-old. Free to play in your browser!">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧸</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2b2350;--sun:#ffd23f;--pink:#ff6fa5;--sky:#4cc9f0;--mint:#3ddc97;--grape:#8b5cf6;--orange:#ff9f1c;--cream:#fff8ec}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Fredoka',sans-serif;color:var(--ink);background:var(--cream);overflow-x:hidden}
+h1,h2,h3,.logo{font-family:'Baloo 2',cursive}
+a{color:inherit}
+
+/* ---------- nav ---------- */
+nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:12px 5vw;background:#fff8eccc;backdrop-filter:blur(10px);border-bottom:3px dashed #ffd23f}
+.logo{font-size:1.6rem;font-weight:800;text-decoration:none;display:flex;align-items:center;gap:8px}
+.logo span{background:linear-gradient(90deg,var(--pink),var(--orange),var(--grape));-webkit-background-clip:text;background-clip:text;color:transparent}
+nav ul{display:flex;gap:22px;list-style:none;font-weight:600}
+nav a{text-decoration:none;transition:.2s}
+nav ul a:hover{color:var(--pink)}
+
+/* ---------- hero ---------- */
+.hero{position:relative;padding:70px 5vw 110px;text-align:center;overflow:hidden;
+  background:radial-gradient(circle at 15% 20%,#ffe8a3 0,transparent 35%),radial-gradient(circle at 85% 30%,#c9f2ff 0,transparent 35%),radial-gradient(circle at 50% 100%,#ffd6e7 0,transparent 45%)}
+.badge{display:inline-flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 16px;font-weight:600;box-shadow:4px 4px 0 var(--ink);transform:rotate(-2deg);animation:wobble 3s ease-in-out infinite}
+@keyframes wobble{50%{transform:rotate(2deg)}}
+.hero h1{font-size:clamp(2.6rem,7vw,5.2rem);line-height:1;margin:22px 0 14px}
+.hero h1 .c1{color:var(--pink)}.hero h1 .c2{color:var(--orange)}.hero h1 .c3{color:var(--sky)}.hero h1 .c4{color:var(--grape)}
+.hero h1 .c1,.hero h1 .c2,.hero h1 .c3,.hero h1 .c4{display:inline-block;text-shadow:4px 4px 0 var(--ink);-webkit-text-stroke:2px var(--ink)}
+.hero h1 .wig{animation:bounce 2s ease-in-out infinite}
+.hero h1 .wig:nth-child(2){animation-delay:.2s}.hero h1 .wig:nth-child(3){animation-delay:.4s}.hero h1 .wig:nth-child(4){animation-delay:.6s}
+@keyframes bounce{50%{transform:translateY(-10px) rotate(-3deg)}}
+.hero p.lead{font-size:clamp(1.1rem,2.4vw,1.5rem);max-width:720px;margin:0 auto 30px}
+.hero p.lead b{background:linear-gradient(transparent 60%,var(--sun) 60%)}
+.cta{display:inline-block;font-family:'Baloo 2';font-weight:800;font-size:1.4rem;padding:14px 34px;border-radius:20px;background:var(--pink);color:#fff;text-decoration:none;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);transition:.15s}
+.cta:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--ink)}
+.cta:active{transform:translate(4px,4px);box-shadow:2px 2px 0 var(--ink)}
+.cta.alt{background:#fff;color:var(--ink);margin-left:12px}
+.floaty{position:absolute;font-size:3rem;animation:float 6s ease-in-out infinite;pointer-events:none}
+@keyframes float{50%{transform:translateY(-22px) rotate(12deg)}}
+.crayon{position:absolute;left:0;right:0;bottom:-2px;height:60px}
+
+/* ---------- sections ---------- */
+section{padding:70px 5vw}
+.sec-title{text-align:center;font-size:clamp(2rem,5vw,3.2rem);margin-bottom:8px}
+.sec-sub{text-align:center;font-size:1.15rem;opacity:.8;margin-bottom:40px}
+
+/* ---------- game cards ---------- */
+.filters{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:34px}
+.chip{font:inherit;font-weight:600;padding:8px 18px;border-radius:999px;border:3px solid var(--ink);background:#fff;cursor:pointer;transition:.15s}
+.chip.on,.chip:hover{background:var(--sun)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:28px;max-width:1200px;margin:0 auto}
+.card{background:#fff;border:3px solid var(--ink);border-radius:28px;overflow:hidden;box-shadow:6px 6px 0 var(--ink);transition:.2s;cursor:pointer;display:flex;flex-direction:column}
+.card:nth-child(odd){transform:rotate(-1deg)}.card:nth-child(even){transform:rotate(1deg)}
+.card:hover{transform:translateY(-8px) rotate(0) scale(1.02);box-shadow:10px 12px 0 var(--ink)}
+.thumb{height:190px;position:relative;display:flex;align-items:center;justify-content:center;font-size:5.5rem;overflow:hidden}
+.thumb .big{filter:drop-shadow(4px 6px 0 #0003);transition:.3s}
+.card:hover .thumb .big{transform:scale(1.15) rotate(-6deg)}
+.thumb .sm{position:absolute;font-size:2.2rem;animation:float 4s ease-in-out infinite}
+.thumb .age{position:absolute;top:12px;right:12px;font-size:.85rem;font-weight:700;background:#fff;border:2px solid var(--ink);border-radius:999px;padding:3px 10px}
+.body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body h3{font-size:1.6rem;line-height:1.1}
+.body p{opacity:.85;flex:1}
+.idea{font-size:.95rem;background:#fff4d6;border-left:5px solid var(--sun);padding:8px 10px;border-radius:8px;font-style:italic}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:.8rem;font-weight:600;padding:3px 10px;border-radius:999px;background:#eee}
+.play{margin-top:6px;font:inherit;font-family:'Baloo 2';font-weight:800;font-size:1.2rem;padding:10px;border-radius:16px;border:3px solid var(--ink);background:var(--mint);cursor:pointer;transition:.15s}
+.play:hover{background:var(--sun)}
+
+/* ---------- story ---------- */
+.story{background:var(--ink);color:#fff;position:relative}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px;max-width:1100px;margin:0 auto}
+.step{background:#ffffff12;border:2px dashed #ffffff55;border-radius:24px;padding:24px;text-align:center}
+.step .em{font-size:3.2rem;display:block;margin-bottom:8px}
+.step h3{font-size:1.4rem;color:var(--sun)}
+.quote{max-width:760px;margin:46px auto 0;text-align:center;font-family:'Baloo 2';font-size:clamp(1.4rem,3vw,2rem);line-height:1.25}
+.quote small{display:block;font-family:'Fredoka';font-size:1rem;opacity:.7;margin-top:8px}
+
+/* ---------- parents ---------- */
+.parents{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px;max-width:1100px;margin:0 auto}
+.pcard{background:#fff;border:3px solid var(--ink);border-radius:22px;padding:22px;box-shadow:5px 5px 0 var(--ink)}
+.pcard h3{font-size:1.3rem;margin-bottom:6px}
+footer{text-align:center;padding:40px 5vw 60px;font-weight:600;background:#ffe8a3;border-top:3px dashed var(--orange)}
+
+/* ---------- player ---------- */
+#player{position:fixed;inset:0;z-index:50;background:#15122e;display:none;flex-direction:column}
+#player.open{display:flex;animation:zoom .35s ease}
+@keyframes zoom{from{opacity:0;transform:scale(.94)}}
+.pbar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:linear-gradient(90deg,var(--pink),var(--orange));color:#fff;flex-wrap:wrap}
+.pbtn{font:inherit;font-family:'Baloo 2';font-weight:800;font-size:1.05rem;padding:6px 14px;border-radius:14px;border:3px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;box-shadow:3px 3px 0 var(--ink);transition:.1s}
+.pbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.ptitle{flex:1;text-align:center;font-family:'Baloo 2';font-weight:800;font-size:1.3rem;text-shadow:2px 2px 0 var(--ink);min-width:160px}
+.pswitch{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:#221d45}
+.pswitch button{flex:0 0 auto;font:inherit;font-weight:600;color:#fff;background:#ffffff14;border:2px solid #ffffff30;border-radius:999px;padding:5px 14px;cursor:pointer}
+.pswitch button.on{background:var(--sun);color:var(--ink);border-color:var(--sun)}
+#frame{flex:1;border:0;width:100%;background:#000}
+@media (max-width:640px){nav ul{display:none}.cta.alt{margin:12px 0 0}}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="logo" href="#top" id="nav-logo">🧸 <span>Easy Fun Kids Games</span></a>
+  <ul>
+    <li><a href="#games" id="nav-games">Games</a></li>
+    <li><a href="#story" id="nav-story">Our Tiny Designer</a></li>
+    <li><a href="#parents" id="nav-parents">For Grown-ups</a></li>
+  </ul>
+</nav>
+
+<header class="hero" id="top">
+  <span class="floaty" style="left:6%;top:18%">💩</span>
+  <span class="floaty" style="right:8%;top:14%;animation-delay:1s">🚁</span>
+  <span class="floaty" style="left:12%;bottom:22%;animation-delay:2s">🦠</span>
+  <span class="floaty" style="right:12%;bottom:24%;animation-delay:3s">🦴</span>
+  <span class="floaty" style="left:45%;top:8%;animation-delay:1.5s;font-size:2rem">⭐</span>
+  <span class="badge">🖍️ Game designer: age 3!</span>
+  <h1>
+    <span class="c1 wig">Easy</span> <span class="c2 wig">Fun</span><br>
+    <span class="c3 wig">Kids</span> <span class="c4 wig">Games</span>
+  </h1>
+  <p class="lead">Every game here was <b>dreamed up by a 3-year-old</b>. Poo-throwing helicopters, a hungry virus, a body you can fix like a doctor… If a toddler thought it was hilarious, we built it!</p>
+  <a class="cta" href="#games" id="hero-play">▶ Let's Play!</a>
+  <a class="cta alt" href="#story" id="hero-story">How it's made</a>
+  <svg class="crayon" viewBox="0 0 1440 60" preserveAspectRatio="none"><path d="M0 30 Q60 0 120 30 T240 30 T360 30 T480 30 T600 30 T720 30 T840 30 T960 30 T1080 30 T1200 30 T1320 30 T1440 30 V60 H0Z" fill="#fff8ec"/></svg>
+</header>
+
+<main>
+<section id="games">
+  <h2 class="sec-title">🎮 Pick a Game!</h2>
+  <p class="sec-sub">No downloads. No ads. Just tap and play.</p>
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section class="story" id="story">
+  <h2 class="sec-title">🧒 How a 3-Year-Old Makes a Game</h2>
+  <p class="sec-sub" style="color:#fff">Big ideas from a little person, built together with a grown-up.</p>
+  <div class="steps">
+    <div class="step"><span class="em">💭</span><h3>1. The Big Idea</h3><p>It starts with a giggle: "What if helicopters threw POO?!" Our designer says it, we write it down.</p></div>
+    <div class="step"><span class="em">🖍️</span><h3>2. Draw & Decide</h3><p>Colours, characters and rules all come from the 3-year-old. Brown poo, yellow pee, and a shield that goes "boing".</p></div>
+    <div class="step"><span class="em">👩‍💻</span><h3>3. Grown-up Builds</h3><p>A grown-up (and some helpful AI) turns the idea into a real game you can play in any browser.</p></div>
+    <div class="step"><span class="em">🧪</span><h3>4. Toddler Testing</h3><p>The toughest tester there is! Too hard? Too small? We fix it until the giggles come back.</p></div>
+  </div>
+  <p class="quote">"Make the bones go in the body! And then it says TOOT!"<small>— our Chief Game Designer, age 3</small></p>
+</section>
+
+<section id="parents">
+  <h2 class="sec-title">👪 For Grown-ups</h2>
+  <p class="sec-sub">Simple, silly, and safe for little hands.</p>
+  <div class="parents">
+    <div class="pcard"><h3>🧠 Learn while playing</h3><p>Body Explorer teaches organs and bones with spoken facts. Other games build timing and coordination.</p></div>
+    <div class="pcard"><h3>👆 Little-hand friendly</h3><p>Big buttons, tap-to-play controls, and nothing to download or sign up for.</p></div>
+    <div class="pcard"><h3>🚫 No ads, no tracking</h3><p>Just games. Made with love by a family, for families.</p></div>
+    <div class="pcard"><h3>💩 Yes, there's poo</h3><p>Toddler humour is part of the design brief. Our designer insists.</p></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  🧸 Easy Fun Kids Games · Designed by a 3-year-old, built with a grown-up · © <span id="yr"></span>
+</footer>
+
+<!-- full-screen game player -->
+<div id="player" role="dialog" aria-label="Game player">
+  <div class="pbar">
+    <button class="pbtn" id="p-home">🏠 All Games</button>
+    <button class="pbtn" id="p-prev">◀</button>
+    <div class="ptitle" id="p-title"></div>
+    <button class="pbtn" id="p-next">▶</button>
+    <button class="pbtn" id="p-full">⛶ Big Screen</button>
+  </div>
+  <div class="pswitch" id="p-switch"></div>
+  <iframe id="frame" title="Game" allow="autoplay; fullscreen"></iframe>
+</div>
+
+<script>
+// ➕ To add a new game: drop the .html file in this folder and add one entry here.
+const GAMES=[
+  {id:'body-explorer', file:'body-explorer.html', title:"Dr. Tiny's Body Explorer", emoji:'🩺', extras:['❤️','🧠','🦴'], bg:'linear-gradient(135deg,#ffb3c6,#c8b6ff)',
+   desc:'Be a doctor! Put the organs back in the body, then build a whole skeleton. Tap any part to hear what it does.',
+   idea:'"Put the heart back in! And the poo hole!"', tags:['Learning','Tap'], cat:'learn'},
+  {id:'helicopter', file:'helicopter.html', title:'Poo Copter', emoji:'🚁', extras:['💩','💛','🛡️'], bg:'linear-gradient(135deg,#a0e7ff,#7bdff2 50%,#b2f7ef)',
+   desc:'Fly your helicopter and dodge the poo and pee from the naughty choppers. Grab a shield to be safe!',
+   idea:'"The helicopters throw poo AND pee!"', tags:['Action','Dodge'], cat:'action'},
+  {id:'poopoo-panic', file:'poopoo-panic.html', title:'PooPoo Panic', emoji:'🐦', extras:['💩','☁️','💩'], bg:'linear-gradient(135deg,#ffe066,#ffb703)',
+   desc:'Flap your little bird past the flock — and don\'t get pooped on!',
+   idea:'"The birdies poop on the birdie!"', tags:['Arcade','Flap'], cat:'action'},
+  {id:'virus-game', file:'virus-game.html', title:'Virus Power-Up!', emoji:'🦠', extras:['🦇','🍬','💩'], bg:'linear-gradient(135deg,#b9fbc0,#98f5e1 50%,#8eecf5)',
+   desc:'Be a silly little virus! Gobble bacteria, dodge the scary cells, and watch out for the pooping bird.',
+   idea:'"I want to be the virus and eat everything!"', tags:['Action','Silly'], cat:'action'}
+];
+const CATS={all:'🌈 All',learn:'📚 Learning',action:'⚡ Action'};
+
+const grid=document.getElementById('grid'), filters=document.getElementById('filters');
+function renderGrid(cat='all'){
+  grid.innerHTML=GAMES.filter(g=>cat==='all'||g.cat===cat).map(g=>`
+    <article class="card" id="card-${g.id}" data-id="${g.id}" tabindex="0">
+      <div class="thumb" style="background:${g.bg}">
+        <span class="big">${g.emoji}</span>
+        <span class="sm" style="left:14%;top:18%">${g.extras[0]}</span>
+        <span class="sm" style="right:16%;bottom:14%;animation-delay:1s">${g.extras[1]}</span>
+        <span class="sm" style="left:20%;bottom:12%;animation-delay:2s">${g.extras[2]}</span>
+        <span class="age">Ages 3+</span>
+      </div>
+      <div class="body">
+        <h3>${g.title}</h3>
+        <p>${g.desc}</p>
+        <div class="idea">💡 ${g.idea}</div>
+        <div class="tags">${g.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+        <button class="play" id="play-${g.id}">▶ Play</button>
+      </div>
+    </article>`).join('');
+}
+filters.innerHTML=Object.entries(CATS).map(([k,v])=>`<button class="chip ${k==='all'?'on':''}" data-cat="${k}" id="filter-${k}">${v}</button>`).join('');
+filters.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;filters.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));renderGrid(b.dataset.cat)};
+grid.onclick=e=>{const c=e.target.closest('.card');if(c)location.hash='play/'+c.dataset.id};
+grid.onkeydown=e=>{if(e.key==='Enter'){const c=e.target.closest('.card');if(c)location.hash='play/'+c.dataset.id}};
+renderGrid();
+
+// ---- player with hash routing (#play/<id>) so each game has a shareable link ----
+const player=document.getElementById('player'), frame=document.getElementById('frame');
+document.getElementById('p-switch').innerHTML=GAMES.map(g=>`<button data-id="${g.id}" id="switch-${g.id}">${g.emoji} ${g.title}</button>`).join('');
+document.getElementById('p-switch').onclick=e=>{const b=e.target.closest('button');if(b)location.hash='play/'+b.dataset.id};
+function step(d){const i=GAMES.findIndex(g=>location.hash==='#play/'+g.id);location.hash='play/'+GAMES[(i+d+GAMES.length)%GAMES.length].id}
+document.getElementById('p-prev').onclick=()=>step(-1);
+document.getElementById('p-next').onclick=()=>step(1);
+document.getElementById('p-home').onclick=()=>{location.hash='games'};
+document.getElementById('p-full').onclick=()=>{(player.requestFullscreen||player.webkitRequestFullscreen||(()=>{})).call(player)};
+function route(){
+  const m=location.hash.match(/^#play\/(.+)$/), g=m&&GAMES.find(x=>x.id===m[1]);
+  if(g){
+    if(!frame.src.endsWith(g.file))frame.src=g.file;
+    document.getElementById('p-title').textContent=g.emoji+' '+g.title;
+    document.title=g.title+' – Easy Fun Kids Games';
+    document.querySelectorAll('.pswitch button').forEach(b=>b.classList.toggle('on',b.dataset.id===g.id));
+    player.classList.add('open');document.body.style.overflow='hidden';frame.focus();
+  }else{
+    player.classList.remove('open');document.body.style.overflow='';frame.src='about:blank';
+    document.title='Easy Fun Kids Games – Games Dreamed Up by a 3-Year-Old!';
+    if(document.fullscreenElement)document.exitFullscreen();
+  }
+}
+addEventListener('hashchange',route);route();
+document.getElementById('yr').textContent=new Date().getFullYear();
+</script>
+</body>
+</html>

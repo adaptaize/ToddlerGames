@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PooPoo Panic – Dodge the Droppings!</title>
+<meta name="description" content="A flappy-style arcade game: guide the brick budgie and dodge poop from the flock above.">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:radial-gradient(circle at 30% 20%,#2b1d52,#0d0a1f 70%);font-family:Outfit,sans-serif;color:#fff;overflow:hidden}
+main{height:100%;display:flex;align-items:center;justify-content:center}
+.wrap{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 0 0 4px #ffc22e,0 0 60px #ffc22e66,0 30px 80px #000a}
+canvas{display:block;image-rendering:pixelated;touch-action:none;cursor:pointer}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;background:linear-gradient(180deg,#0d0a1f55,#0d0a1fcc);backdrop-filter:blur(3px);transition:opacity .3s}
+.overlay.hidden{opacity:0;pointer-events:none}
+h1{font-family:'Press Start 2P';font-size:30px;line-height:1.4;color:#ffc22e;text-shadow:0 4px 0 #c46a00,0 8px 20px #000}
+h1 span{color:#8fd63a;text-shadow:0 4px 0 #3c7a12,0 8px 20px #000}
+.card{background:#ffffff14;border:1px solid #ffffff30;border-radius:16px;padding:14px 22px;font-size:15px;line-height:1.6;max-width:320px}
+.big{font-family:'Press Start 2P';font-size:40px;color:#fff}
+button{font-family:'Press Start 2P';font-size:14px;padding:16px 26px;border:none;border-radius:14px;cursor:pointer;color:#3a2200;background:linear-gradient(180deg,#ffd75e,#ffa91f);box-shadow:0 6px 0 #b86400,0 10px 25px #ffa91f66;transition:transform .12s}
+button:hover{transform:translateY(-3px) scale(1.04)}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #b86400}
+.bob{animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+</style>
+</head>
+<body>
+<main>
+<div class="wrap">
+  <canvas id="game" width="420" height="680" aria-label="Game canvas"></canvas>
+  <section id="startScreen" class="overlay">
+    <h1 class="bob">POOPOO<br><span>PANIC!</span></h1>
+    <div class="card">Tap / Click / <b>Space</b> to flap.<br>The flock above is <b>NOT</b> friendly. 💩<br>Dodge droppings, grab 🌻 seeds for bonus points!</div>
+    <button id="startBtn">▶ FLY!</button>
+  </section>
+  <section id="overScreen" class="overlay hidden">
+    <h1>SPLAT!</h1>
+    <div class="big" id="finalScore">0</div>
+    <div class="card" id="bestText">Best: 0</div>
+    <button id="retryBtn">↻ AGAIN</button>
+  </section>
+</div>
+</main>
+<script>
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+const W=cv.width,H=cv.height,GROUND=H-70;
+const $=id=>document.getElementById(id);
+let state='menu',t=0,score=0,best=+localStorage.getItem('ppBest')||0,shake=0;
+let player,enemies,poops,splats,seeds,particles,clouds,spawnT,seedT,difficulty;
+
+// ---- Pixel sprite of the brick budgie (side view, facing right) ----
+// Y yellow, O orange-yellow, K black eye, P pink beak, C cheek, G green, D dark green, S gray stripe, W wing yellow
+const BUDGIE=[
+"....OO......",
+"...OYYO.....",
+"..OYYYYO....",
+".OYYYYYYO...",
+".YYYYYKYY...",
+".YSSYYKYPP..",
+".YYYYYCYPP..",
+".SYYYYYYY...",
+"GGGWWWWGG...",
+"GGWSSWWWGG..",
+"GGWWWWSWGG..",
+".GGWWWWGGD..",
+"..GDGGGDG...",
+"...GGGGG...."];
+const WING_UP=["..WWW..",".WSWWW.","WWWSW.."];
+const COLORS={Y:'#ffc22e',O:'#ffa91f',K:'#151515',P:'#c2306b',C:'#ff9ab8',G:'#8fd63a',D:'#2f7a3a',S:'#6b6b78',W:'#ffb81f'};
+function drawSprite(map,x,y,s){for(let r=0;r<map.length;r++)for(let c=0;c<map[r].length;c++){const ch=map[r][c];if(ch==='.')continue;ctx.fillStyle=COLORS[ch];ctx.fillRect(x+c*s,y+r*s,s,s);ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(x+c*s+1,y+r*s+1,s*.4,s*.4);}}
+
+function reset(){
+  player={x:110,y:H/2,vy:0,r:16,rot:0,flap:0};
+  enemies=[];poops=[];splats=[];seeds=[];particles=[];spawnT=40;seedT=300;score=0;difficulty=1;t=0;
+}
+clouds=Array.from({length:6},(_,i)=>({x:Math.random()*W,y:60+Math.random()*350,s:.4+Math.random()*.8}));
+
+function flap(){
+  if(state!=='play')return;
+  player.vy=-7.2;player.flap=10;
+  for(let i=0;i<5;i++)particles.push({x:player.x-14,y:player.y+6,vx:-1-Math.random()*2,vy:Math.random()*2-1,l:25,c:'#ffe9a8',s:3});
+  beep(520,.05,'square',.04);
+}
+
+// ---- tiny sound ----
+let ac;function beep(f,d,type='sine',v=.06){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g).connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.frequency.exponentialRampToValueAtTime(f*.5,ac.currentTime+d);o.stop(ac.currentTime+d);}catch(e){}}
+
+const ENEMY_COLORS=[['#5aa9ff','#2d6fc4'],['#ff6b6b','#b83b3b'],['#c38bff','#7d4fc4'],['#f2f2f2','#9a9aa8']];
+function spawnEnemy(){
+  const col=ENEMY_COLORS[Math.random()*ENEMY_COLORS.length|0];
+  const fromLeft=Math.random()<.25&&score>15;
+  enemies.push({x:fromLeft?-40:W+40,y:30+Math.random()*90,dir:fromLeft?1:-1,sp:(1.6+Math.random()*1.4)*difficulty,
+    col,dropT:20+Math.random()*60,drops:1+(Math.random()*difficulty|0),wing:Math.random()*6});
+}
+function drawEnemy(e){
+  ctx.save();ctx.translate(e.x,e.y);ctx.scale(-e.dir,1);
+  const w=Math.sin(t*.4+e.wing)*8;
+  ctx.fillStyle=e.col[1];ctx.beginPath();ctx.moveTo(-4,-2);ctx.lineTo(8,-10-w);ctx.lineTo(14,-2);ctx.fill();
+  ctx.fillStyle=e.col[0];ctx.beginPath();ctx.ellipse(0,0,18,11,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(-15,-6,8,0,7);ctx.fill();
+  ctx.fillStyle='#ffb020';ctx.beginPath();ctx.moveTo(-22,-7);ctx.lineTo(-30,-4);ctx.lineTo(-22,-2);ctx.fill();
+  ctx.fillStyle='#fff';ctx.fillRect(-19,-10,5,5);ctx.fillStyle='#000';ctx.fillRect(-19,-9,3,3);
+  ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-21,-13);ctx.lineTo(-13,-10);ctx.stroke(); // angry brow
+  ctx.fillStyle=e.col[1];ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(26,-6);ctx.lineTo(26,6);ctx.fill();
+  ctx.restore();
+}
+function drawPoop(p){
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,0,p.r,p.r*1.2,0,0,7);ctx.fill();
+  ctx.fillStyle='#e8e4d0';ctx.beginPath();ctx.ellipse(2,3,p.r*.6,p.r*.6,0,0,7);ctx.fill();
+  ctx.fillStyle='#6b4a2a';ctx.beginPath();ctx.arc(-2,-2,p.r*.35,0,7);ctx.fill();
+  ctx.restore();
+}
+
+function update(){
+  t++;
+  clouds.forEach(c=>{c.x-=c.s*.6;if(c.x<-120)c.x=W+60;});
+  if(state!=='play'){if(state==='menu'){player.y=H/2+Math.sin(t*.06)*14;}return;}
+  difficulty=1+score/60;
+  // player
+  player.vy+=.38;player.y+=player.vy;player.rot=Math.max(-.5,Math.min(1.2,player.vy*.08));if(player.flap)player.flap--;
+  if(player.y>GROUND-player.r||player.y<player.r)return die();
+  // enemies
+  if(--spawnT<=0){spawnEnemy();spawnT=Math.max(28,110/difficulty+Math.random()*40);}
+  enemies.forEach(e=>{e.x+=e.sp*e.dir;
+    if(--e.dropT<=0&&e.drops>0&&e.x>20&&e.x<W-20){e.drops--;e.dropT=25+Math.random()*40;
+      const aim=Math.random()<.35+score/300;const dx=player.x-e.x;
+      poops.push({x:e.x,y:e.y+10,vx:aim?Math.max(-2.5,Math.min(2.5,dx/70)):(Math.random()-.5),vy:1,r:7,rot:0});beep(180,.08,'triangle',.03);}});
+  enemies=enemies.filter(e=>e.x>-60&&e.x<W+60);
+  // poops
+  poops.forEach(p=>{p.vy+=.14;p.y+=p.vy;p.x+=p.vx;p.rot+=.08;
+    if(Math.hypot(p.x-player.x,p.y-player.y)<p.r+player.r-3){p.dead=1;return die(p);}
+    if(p.y>GROUND-4){p.dead=1;score++;splats.push({x:p.x,y:GROUND,l:200});
+      for(let i=0;i<6;i++)particles.push({x:p.x,y:GROUND-2,vx:(Math.random()-.5)*4,vy:-Math.random()*3,l:20,c:'#fff',s:3});}});
+  poops=poops.filter(p=>!p.dead);
+  splats.forEach(s=>{s.x-=1.5;s.l--;});splats=splats.filter(s=>s.l>0&&s.x>-20);
+  // seeds
+  if(--seedT<=0){seeds.push({x:W+20,y:180+Math.random()*(GROUND-260)});seedT=260+Math.random()*200;}
+  seeds.forEach(s=>{s.x-=2.2;if(Math.hypot(s.x-player.x,s.y-player.y)<26){s.dead=1;score+=10;beep(880,.15,'sine',.07);beep(1320,.2);
+    for(let i=0;i<14;i++)particles.push({x:s.x,y:s.y,vx:(Math.random()-.5)*6,vy:(Math.random()-.5)*6,l:30,c:'#ffd75e',s:4});}});
+  seeds=seeds.filter(s=>!s.dead&&s.x>-20);
+  particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.1;p.l--;});particles=particles.filter(p=>p.l>0);
+}
+
+function die(p){
+  state='over';shake=18;beep(120,.5,'sawtooth',.08);
+  if(p)player.splatted=true;
+  for(let i=0;i<30;i++)particles.push({x:player.x,y:player.y,vx:(Math.random()-.5)*8,vy:(Math.random()-.5)*8,l:40,c:i%2?'#fff':'#ffc22e',s:4});
+  if(score>best){best=score;localStorage.setItem('ppBest',best);}
+  setTimeout(()=>{$('finalScore').textContent=score;$('bestText').textContent=(score>=best&&score>0?'🏆 NEW BEST! ':'Best: ')+best;$('overScreen').classList.remove('hidden');},700);
+}
+
+function draw(){
+  ctx.save();
+  if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.88;if(shake<.5)shake=0;}
+  // sky
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#5b3fd1');g.addColorStop(.5,'#ff7eb3');g.addColorStop(1,'#ffcf7a');
+  ctx.fillStyle=g;ctx.fillRect(-20,-20,W+40,H+40);
+  ctx.fillStyle='#fff3c4';ctx.beginPath();ctx.arc(320,200,46,0,7);ctx.fill();
+  clouds.forEach(c=>{ctx.fillStyle='rgba(255,255,255,.55)';const x=c.x,y=c.y,s=c.s*40;
+    ctx.beginPath();ctx.arc(x,y,s,0,7);ctx.arc(x+s,y-s*.4,s*1.1,0,7);ctx.arc(x+s*2,y,s*.9,0,7);ctx.fill();});
+  // hills
+  const off=(t*.8)%W;
+  ctx.fillStyle='#7b4fb8';for(let k=-1;k<2;k++){ctx.beginPath();ctx.moveTo(k*W-off,GROUND);
+    for(let x=0;x<=W;x+=20)ctx.lineTo(k*W-off+x,GROUND-60-Math.sin(x/60)*30);ctx.lineTo(k*W-off+W,GROUND);ctx.fill();}
+  // ground
+  ctx.fillStyle='#5fb33a';ctx.fillRect(0,GROUND,W,12);ctx.fillStyle='#8a5a2b';ctx.fillRect(0,GROUND+12,W,H);
+  ctx.fillStyle='#734820';for(let x=-(t*1.5%30);x<W;x+=30)ctx.fillRect(x,GROUND+24,15,8);
+  splats.forEach(s=>{ctx.globalAlpha=Math.min(1,s.l/60);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(s.x,s.y+2,10,4,0,0,7);ctx.fill();ctx.globalAlpha=1;});
+  // seeds
+  seeds.forEach(s=>{ctx.save();ctx.translate(s.x,s.y+Math.sin(t*.1+s.x)*4);ctx.rotate(t*.05);
+    ctx.fillStyle='#ffd75e';for(let i=0;i<8;i++){ctx.rotate(Math.PI/4);ctx.beginPath();ctx.ellipse(0,9,4,7,0,0,7);ctx.fill();}
+    ctx.fillStyle='#6b3d14';ctx.beginPath();ctx.arc(0,0,7,0,7);ctx.fill();ctx.restore();});
+  enemies.forEach(drawEnemy);
+  poops.forEach(drawPoop);
+  // player
+  ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.rot);
+  const s=3;drawSprite(BUDGIE,-18,-21,s);
+  const up=player.flap>4||(state==='menu'&&Math.sin(t*.3)>0);
+  drawSprite(up?WING_UP:["WWWS...","WSWWWW.","..WWSWW"],-12,up?-6:6,s);
+  if(player.splatted){ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,-18,12,6,0,0,7);ctx.fill();ctx.fillRect(-4,-16,4,10);}
+  ctx.restore();
+  particles.forEach(p=>{ctx.globalAlpha=p.l/40;ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.s,p.s);});ctx.globalAlpha=1;
+  // HUD
+  if(state!=='menu'){ctx.font='28px "Press Start 2P"';ctx.textAlign='center';ctx.fillStyle='#000a';ctx.fillText(score,W/2+3,63);ctx.fillStyle='#fff';ctx.fillText(score,W/2,60);
+    ctx.font='10px "Press Start 2P"';ctx.fillText('BEST '+best,W/2,82);}
+  ctx.restore();
+}
+function loop(){update();draw();requestAnimationFrame(loop);}
+
+function start(){reset();state='play';$('startScreen').classList.add('hidden');$('overScreen').classList.add('hidden');flap();}
+$('startBtn').onclick=e=>{e.stopPropagation();start();};
+$('retryBtn').onclick=e=>{e.stopPropagation();start();};
+cv.addEventListener('pointerdown',flap);
+addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();
+  if(state==='play')flap();else if(state==='menu'||!$('overScreen').classList.contains('hidden'))start();}});
+function fit(){const sc=Math.min(innerWidth/W,innerHeight/H)*.94;cv.style.width=W*sc+'px';cv.style.height=H*sc+'px';}
+addEventListener('resize',fit);fit();reset();loop();
+</script>
+</body>
+</html>

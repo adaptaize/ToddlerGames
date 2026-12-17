@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Poo Copter – Dodge the Sky Mess!</title>
+<meta name="description" content="Fly your helicopter and dodge the poo and pee thrown by rival choppers. Grab shields and power-ups to survive as long as you can!">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --accent:#ffb703; --brown:#7b4a1e; --glass:rgba(255,255,255,.12); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Fredoka',sans-serif; background:#0b1026; color:#fff; overflow:hidden; height:100vh; }
+  canvas { display:block; width:100vw; height:100vh; }
+  #hud { position:fixed; top:14px; left:50%; transform:translateX(-50%); display:flex; gap:12px; pointer-events:none; }
+  .pill { background:var(--glass); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.2); padding:8px 16px; border-radius:999px; font-weight:600; font-size:18px; box-shadow:0 4px 20px rgba(0,0,0,.25); }
+  #powers { position:fixed; top:64px; left:50%; transform:translateX(-50%); display:flex; gap:8px; pointer-events:none; }
+  .pw { padding:4px 12px; border-radius:999px; font-size:14px; font-weight:600; animation:pulse 1s infinite alternate; }
+  @keyframes pulse { to { transform:scale(1.08); } }
+  .overlay { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(5,8,25,.55); backdrop-filter:blur(6px); }
+  .card { background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.05)); border:1px solid rgba(255,255,255,.25); border-radius:28px; padding:36px 44px; text-align:center; max-width:480px; box-shadow:0 20px 60px rgba(0,0,0,.5); animation:pop .4s ease; }
+  @keyframes pop { from { transform:scale(.8); opacity:0; } }
+  h1 { font-size:46px; background:linear-gradient(90deg,#ffb703,#fb8500,#a0522d); -webkit-background-clip:text; background-clip:text; color:transparent; margin-bottom:8px; }
+  h2 { font-size:34px; margin-bottom:10px; }
+  p { opacity:.9; margin:8px 0; line-height:1.4; }
+  .legend { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:16px 0; font-size:15px; text-align:left; }
+  button { margin-top:14px; font:inherit; font-size:22px; font-weight:700; color:#1b1b1b; background:linear-gradient(90deg,#ffd166,#fb8500); border:none; padding:12px 38px; border-radius:999px; cursor:pointer; box-shadow:0 6px 24px rgba(251,133,0,.5); transition:transform .15s, box-shadow .15s; }
+  button:hover { transform:translateY(-2px) scale(1.04); box-shadow:0 10px 30px rgba(251,133,0,.7); }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud" class="hidden">
+  <div class="pill" id="score">⏱ 0</div>
+  <div class="pill" id="lives">❤️❤️❤️</div>
+  <div class="pill" id="best">🏆 0</div>
+</div>
+<div id="powers"></div>
+
+<main class="overlay" id="startScreen">
+  <section class="card">
+    <h1>🚁 Poo Copter</h1>
+    <p>Rival helicopters are throwing 💩 and peeing everywhere! Dodge it all and survive as long as you can.</p>
+    <div class="legend">
+      <span>⬆⬇⬅➡ / WASD – fly</span><span>🖱 / 👆 – drag to fly</span>
+      <span>🛡 Shield – immune 6s</span><span>🐢 Slow-mo – 5s</span>
+      <span>❤️ Extra life</span><span>💥 Bomb – clears sky</span>
+    </div>
+    <button id="startBtn">Start Flying</button>
+  </section>
+</main>
+
+<div class="overlay hidden" id="overScreen">
+  <section class="card">
+    <h2>💩 Splat! Game Over</h2>
+    <p id="finalScore"></p>
+    <button id="againBtn">Fly Again</button>
+  </section>
+</div>
+
+<script>
+const cv = document.getElementById('game'), ctx = cv.getContext('2d');
+let W, H;
+function resize(){ W = cv.width = innerWidth; H = cv.height = innerHeight; }
+addEventListener('resize', resize); resize();
+
+const $ = id => document.getElementById(id);
+let best = +localStorage.getItem('pooCopterBest') || 0;
+$('best').textContent = '🏆 ' + best;
+
+let state = 'menu', player, enemies, shots, items, particles, clouds, time, lives, power, spawnT, itemT, shake, invuln;
+const keys = {};
+let pointer = null;
+
+addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+cv.addEventListener('pointerdown', e => pointer = {x:e.clientX, y:e.clientY});
+cv.addEventListener('pointermove', e => { if (pointer || e.pointerType === 'mouse') pointer = {x:e.clientX, y:e.clientY}; });
+cv.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') pointer = null; });
+
+clouds = Array.from({length:12}, () => ({x:Math.random()*innerWidth, y:Math.random()*innerHeight, s:40+Math.random()*80, v:.2+Math.random()*.6}));
+enemies = []; shots = []; items = []; particles = [];
+power = {shield:0, slow:0}; shake = 0; invuln = 0; time = 0; lives = 3;
+
+function reset(){
+  player = {x:W*0.5, y:H*0.7, vx:0, vy:0, tilt:0};
+  enemies = []; shots = []; items = []; particles = [];
+  time = 0; lives = 3; spawnT = 0; itemT = 6; shake = 0; invuln = 0;
+  power = {shield:0, slow:0};
+  updateHud();
+}
+
+function start(){ reset(); state = 'play'; $('startScreen').classList.add('hidden'); $('overScreen').classList.add('hidden'); $('hud').classList.remove('hidden'); }
+$('startBtn').onclick = start; $('againBtn').onclick = start;
+
+function updateHud(){
+  $('score').textContent = '⏱ ' + Math.floor(time);
+  $('lives').textContent = lives > 0 ? '❤️'.repeat(lives) : '💀';
+  let html = '';
+  if (power.shield > 0) html += `<span class="pw" style="background:#4cc9f0;color:#023">🛡 ${power.shield.toFixed(1)}s</span>`;
+  if (power.slow > 0) html += `<span class="pw" style="background:#90be6d;color:#122">🐢 ${power.slow.toFixed(1)}s</span>`;
+  $('powers').innerHTML = html;
+}
+
+function spawnEnemy(){
+  const fromLeft = Math.random() < .5;
+  const hue = [0, 280, 140, 200, 30][Math.floor(Math.random()*5)];
+  enemies.push({
+    x: fromLeft ? -80 : W+80, y: 40 + Math.random()*H*0.35,
+    dir: fromLeft ? 1 : -1, speed: 1.5 + Math.random()*1.5 + time*0.02,
+    hue, fire: 0.5 + Math.random(), bob: Math.random()*6
+  });
+}
+
+function enemyFire(e){
+  const type = Math.random() < .6 ? 'poo' : 'pee';
+  const dx = player.x - e.x, dy = player.y - e.y, d = Math.hypot(dx,dy) || 1;
+  if (type === 'poo') {
+    const sp = 3 + time*0.03;
+    shots.push({type, x:e.x, y:e.y+20, vx:dx/d*sp*0.6 + e.dir, vy:Math.max(1.5, dy/d*sp), r:11, rot:0});
+  } else {
+    // pee: a stream of droplets
+    for (let i=0;i<10;i++) shots.push({type, x:e.x, y:e.y+22, vx:e.dir*1.2 + (Math.random()-.5)*.6, vy:2.5+i*0.18, r:4, delay:i*4});
+  }
+}
+
+function spawnItem(){
+  const kinds = ['shield','shield','slow','life','bomb'];
+  items.push({kind:kinds[Math.floor(Math.random()*kinds.length)], x:40+Math.random()*(W-80), y:-30, vy:1.4, t:0});
+}
+
+function burst(x,y,color,n=14){
+  for (let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, s=1+Math.random()*4;
+    particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,color,r:2+Math.random()*4}); }
+}
+
+function hit(){
+  if (power.shield > 0 || invuln > 0) return false;
+  lives--; invuln = 1.5; shake = 14;
+  burst(player.x, player.y, '#7b4a1e', 26);
+  if (lives <= 0) gameOver();
+  return true;
+}
+
+function gameOver(){
+  state = 'over';
+  const s = Math.floor(time);
+  if (s > best){ best = s; localStorage.setItem('pooCopterBest', best); }
+  $('best').textContent = '🏆 ' + best;
+  $('finalScore').innerHTML = `You survived <b>${s}</b> seconds!<br>Best: <b>${best}</b>`;
+  $('overScreen').classList.remove('hidden');
+}
+
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(.05, (now-last)/1000); last = now;
+  if (state === 'play') update(dt);
+  draw(now/1000);
+  requestAnimationFrame(loop);
+}
+
+function update(dt){
+  time += dt;
+  const k = power.slow > 0 ? 0.4 : 1;   // world speed factor
+  const f = dt*60;
+
+  // player movement
+  const acc = 0.9;
+  if (keys['arrowleft']||keys['a']) player.vx -= acc*f;
+  if (keys['arrowright']||keys['d']) player.vx += acc*f;
+  if (keys['arrowup']||keys['w']) player.vy -= acc*f;
+  if (keys['arrowdown']||keys['s']) player.vy += acc*f;
+  if (pointer){ player.vx += (pointer.x-player.x)*0.02*f; player.vy += (pointer.y-player.y)*0.02*f; }
+  player.vx *= Math.pow(.85, f); player.vy *= Math.pow(.85, f);
+  player.x = Math.max(40, Math.min(W-40, player.x + player.vx*f));
+  player.y = Math.max(40, Math.min(H-30, player.y + player.vy*f));
+  player.tilt = player.vx * 0.04;
+
+  // spawn
+  spawnT -= dt;
+  const maxEnemies = 2 + Math.floor(time/12);
+  if (spawnT <= 0 && enemies.length < maxEnemies){ spawnEnemy(); spawnT = Math.max(0.8, 3 - time*0.03); }
+  itemT -= dt;
+  if (itemT <= 0){ spawnItem(); itemT = 7 + Math.random()*5; }
+
+  enemies.forEach(e => {
+    e.x += e.dir*e.speed*k*f; e.bob += dt*3;
+    e.fire -= dt*k;
+    if (e.fire <= 0 && e.x > 0 && e.x < W){ enemyFire(e); e.fire = Math.max(.6, 1.8 - time*0.015) + Math.random(); }
+  });
+  enemies = enemies.filter(e => e.x > -120 && e.x < W+120);
+
+  shots.forEach(s => {
+    if (s.delay > 0){ s.delay -= f; return; }
+    s.vy += (s.type==='pee'?0.08:0.05)*k*f;
+    s.x += s.vx*k*f; s.y += s.vy*k*f; s.rot = (s.rot||0) + 0.1*f;
+    if (Math.hypot(s.x-player.x, s.y-player.y) < s.r + 24){
+      if (power.shield > 0){ burst(s.x,s.y,'#4cc9f0',6); s.dead = true; }
+      else if (hit()){ s.dead = true; }
+    }
+    if (s.y > H+20){ s.dead = true; if (s.type==='poo') burst(s.x,H-4,'#7b4a1e',6); }
+  });
+  shots = shots.filter(s => !s.dead);
+
+  items.forEach(it => {
+    it.y += it.vy*f; it.t += dt;
+    if (Math.hypot(it.x-player.x, it.y-player.y) < 40){
+      it.dead = true; burst(it.x,it.y,'#ffd166',20);
+      if (it.kind==='shield') power.shield = 6;
+      if (it.kind==='slow') power.slow = 5;
+      if (it.kind==='life') lives = Math.min(5, lives+1);
+      if (it.kind==='bomb'){ shots.forEach(s=>burst(s.x,s.y,'#fb8500',3)); shots = []; shake = 10; }
+    }
+    if (it.y > H+40) it.dead = true;
+  });
+  items = items.filter(i => !i.dead);
+
+  power.shield = Math.max(0, power.shield-dt);
+  power.slow = Math.max(0, power.slow-dt);
+  invuln = Math.max(0, invuln-dt);
+  shake *= 0.9;
+  updateHud();
+}
+
+function drawHeli(x,y,color,dir,tilt,t,isPlayer){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(tilt); ctx.scale(dir,1);
+  // tail
+  ctx.fillStyle = color; ctx.fillRect(-60,-6,40,8);
+  ctx.beginPath(); ctx.ellipse(-60,-6,5,12,0,0,7); ctx.fill();
+  // tail rotor
+  ctx.strokeStyle='rgba(255,255,255,.7)'; ctx.lineWidth=2;
+  const tr = Math.sin(t*60)*10; ctx.beginPath(); ctx.moveTo(-60,-6-tr); ctx.lineTo(-60,-6+tr); ctx.stroke();
+  // body
+  const g = ctx.createLinearGradient(0,-22,0,20); g.addColorStop(0,'#fff'); g.addColorStop(.25,color); g.addColorStop(1,'#000');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0,0,30,18,0,0,7); ctx.fill();
+  // window
+  ctx.fillStyle='rgba(160,230,255,.9)'; ctx.beginPath(); ctx.ellipse(13,-4,12,9,0,0,7); ctx.fill();
+  ctx.fillStyle = isPlayer ? '#ffe0bd' : '#5a3a1a'; ctx.beginPath(); ctx.arc(12,-4,4,0,7); ctx.fill();
+  // skids
+  ctx.strokeStyle='#333'; ctx.lineWidth=3; ctx.beginPath();
+  ctx.moveTo(-18,18); ctx.lineTo(-14,24); ctx.moveTo(14,18); ctx.lineTo(10,24);
+  ctx.moveTo(-26,24); ctx.lineTo(24,24); ctx.stroke();
+  // main rotor
+  ctx.fillStyle='#333'; ctx.fillRect(-2,-26,4,8);
+  const rw = Math.abs(Math.cos(t*30))*48+6;
+  ctx.fillStyle='rgba(30,30,30,.8)'; ctx.fillRect(-rw,-28,rw*2,3);
+  ctx.restore();
+}
+
+function drawPoo(x,y,r,rot){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(Math.sin(rot)*0.3);
+  const cols=['#5c3310','#7b4a1e','#9c6234'];
+  [[0,r*.5,r],[0,-r*.1,r*.75],[0,-r*.6,r*.5]].forEach(([cx,cy,rr],i)=>{
+    ctx.fillStyle=cols[i]; ctx.beginPath(); ctx.ellipse(cx,cy,rr,rr*.6,0,0,7); ctx.fill(); });
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(-r*.3,-r*.05,2,0,7); ctx.arc(r*.3,-r*.05,2,0,7); ctx.fill();
+  ctx.restore();
+}
+
+const itemIcon = {shield:'🛡',slow:'🐢',life:'❤️',bomb:'💥'};
+const itemColor = {shield:'#4cc9f0',slow:'#90be6d',life:'#f72585',bomb:'#fb8500'};
+
+function draw(t){
+  ctx.save();
+  if (shake > .5) ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  // sky
+  const sky = ctx.createLinearGradient(0,0,0,H);
+  if (power.slow > 0){ sky.addColorStop(0,'#1d3b2a'); sky.addColorStop(1,'#87c38f'); }
+  else { sky.addColorStop(0,'#1a2a6c'); sky.addColorStop(.6,'#4b79a1'); sky.addColorStop(1,'#f7b267'); }
+  ctx.fillStyle = sky; ctx.fillRect(-20,-20,W+40,H+40);
+  // clouds
+  clouds.forEach(c=>{ c.x += c.v; if (c.x > W+c.s*2) c.x = -c.s*2;
+    ctx.fillStyle='rgba(255,255,255,.18)';
+    ctx.beginPath(); ctx.arc(c.x,c.y,c.s*.5,0,7); ctx.arc(c.x+c.s*.5,c.y+5,c.s*.4,0,7); ctx.arc(c.x-c.s*.5,c.y+8,c.s*.35,0,7); ctx.fill(); });
+  // city silhouette
+  ctx.fillStyle='rgba(10,15,40,.6)';
+  for (let i=0;i<W;i+=60){ const h=40+((i*7919)%90); ctx.fillRect(i,H-h,50,h); }
+
+  if (state !== 'menu'){
+    items.forEach(it=>{
+      const y = it.y + Math.sin(it.t*4)*5;
+      ctx.fillStyle=itemColor[it.kind]; ctx.shadowColor=itemColor[it.kind]; ctx.shadowBlur=20;
+      ctx.beginPath(); ctx.arc(it.x,y,20,0,7); ctx.fill(); ctx.shadowBlur=0;
+      ctx.font='22px serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(itemIcon[it.kind],it.x,y+1);
+    });
+    enemies.forEach(e=>drawHeli(e.x, e.y+Math.sin(e.bob)*6, `hsl(${e.hue},70%,45%)`, e.dir, 0, t, false));
+    shots.forEach(s=>{
+      if (s.delay > 0) return;
+      if (s.type==='poo') drawPoo(s.x,s.y,s.r,s.rot);
+      else { ctx.fillStyle='rgba(255,230,60,.9)'; ctx.beginPath(); ctx.ellipse(s.x,s.y,s.r*.7,s.r*1.3,0,0,7); ctx.fill(); }
+    });
+    if (state==='play' || state==='over'){
+      const blink = invuln > 0 && Math.floor(t*12)%2;
+      if (!blink) drawHeli(player.x, player.y, '#ffb703', 1, player.tilt, t, true);
+      if (power.shield > 0){
+        const a = power.shield < 1.5 ? (Math.sin(t*20)>0?.6:.15) : .5;
+        const g = ctx.createRadialGradient(player.x,player.y,20,player.x,player.y,58);
+        g.addColorStop(0,'rgba(76,201,240,0)'); g.addColorStop(1,`rgba(76,201,240,${a})`);
+        ctx.fillStyle=g; ctx.beginPath(); ctx.arc(player.x,player.y,58,0,7); ctx.fill();
+        ctx.strokeStyle=`rgba(180,240,255,${a+.3})`; ctx.lineWidth=2; ctx.stroke();
+      }
+    }
+  }
+  particles.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.vy+=.1; p.life-=.025;
+    ctx.globalAlpha=Math.max(0,p.life); ctx.fillStyle=p.color; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill(); });
+  ctx.globalAlpha=1; particles = particles.filter(p=>p.life>0);
+  ctx.restore();
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

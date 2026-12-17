@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Virus Power-Up! – Gaga Boogie Bat</title>
+<meta name="description" content="A silly kids game: be a little virus, eat bacteria, dodge scary cells, and watch out for the funny pooping bird!">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#1a0b14;font-family:'Fredoka',sans-serif;overflow:hidden;color:#fff;touch-action:none}
+  canvas{display:block}
+  #hud{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:12px;pointer-events:none;flex-wrap:wrap}
+  .pill{background:rgba(255,255,255,.12);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.2);
+        padding:8px 16px;border-radius:999px;font-size:20px;font-weight:700}
+  #overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+           background:radial-gradient(circle,rgba(80,20,60,.85),rgba(20,5,15,.95));text-align:center;padding:20px}
+  h1{font-size:clamp(40px,8vw,80px);background:linear-gradient(90deg,#7CFF6B,#FFD93D,#FF6BCB);
+     -webkit-background-clip:text;background-clip:text;color:transparent;animation:wob 2s ease-in-out infinite}
+  @keyframes wob{50%{transform:rotate(-3deg) scale(1.05)}}
+  p{font-size:22px;margin:10px 0;max-width:600px;line-height:1.4}
+  button{margin-top:20px;font:700 30px 'Fredoka';padding:16px 48px;border:none;border-radius:999px;cursor:pointer;
+         background:linear-gradient(135deg,#7CFF6B,#2ECC71);color:#123;box-shadow:0 8px 30px rgba(124,255,107,.5);
+         transition:transform .15s}
+  button:hover{transform:scale(1.1)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div class="pill">⭐ <span id="score">0</span></div>
+  <div class="pill">💪 Power <span id="power">1</span></div>
+  <div class="pill">❤️ <span id="lives">3</span></div>
+  <div class="pill" id="shieldPill" style="display:none">🛡️ Shield!</div>
+</div>
+<div id="overlay">
+  <h1 id="title">🦠 Virus Power-Up! 🦠</h1>
+  <p id="msg">Move your virus with the mouse, finger or arrow keys.<br>
+  🟢 Eat bacteria to get stronger!<br>👻 Run from the scary white cells!<br>
+  🫧 Grab the bubble to get wrapped up safe, then you can swim in the poo poo!<br>
+  🐦 Watch out for the funny bird... gaga boogie bat!</p>
+  <button id="start">PLAY!</button>
+</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W,H;function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight}resize();addEventListener('resize',resize);
+const $=id=>document.getElementById(id);
+let AC;function beep(f,d=.12,type='sine',v=.2){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();
+ o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);
+ o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}
+function fart(){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';
+ o.frequency.setValueAtTime(120,AC.currentTime);o.frequency.exponentialRampToValueAtTime(40,AC.currentTime+.4);
+ g.gain.setValueAtTime(.25,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.4);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+.4)}
+function say(t,pitch=1.8){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.pitch=pitch;u.rate=1.1;speechSynthesis.speak(u)}catch(e){}}
+
+let P,bac,scarers,poos,bubbles,parts,bird,score,lives,running,t,keys={},target=null,hurtT=0;
+function reset(){P={x:W/2,y:H/2,r:22,power:1,shield:0};bac=[];scarers=[];poos=[];bubbles=[];parts=[];
+ score=0;lives=3;t=0;hurtT=0;bird={x:-100,y:80,vx:3,talk:0,poopT:60};
+ for(let i=0;i<8;i++)spawnBac();for(let i=0;i<2;i++)spawnScarer();}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function edgePos(){return Math.random()<.5?{x:Math.random()<.5?-40:W+40,y:rnd(0,H)}:{x:rnd(0,W),y:H+40}}
+function spawnBac(){bac.push({x:rnd(40,W-40),y:rnd(140,H-40),r:rnd(9,14),a:rnd(0,6),hue:rnd(80,140)})}
+function spawnScarer(){const e=edgePos();scarers.push({x:e.x,y:e.y,r:28,sp:rnd(1,1.6)+t/6000})}
+function burst(x,y,col,n=12){for(let i=0;i<n;i++)parts.push({x,y,vx:rnd(-4,4),vy:rnd(-4,4),life:30,col})}
+
+addEventListener('keydown',e=>keys[e.key]=true);addEventListener('keyup',e=>keys[e.key]=false);
+cv.addEventListener('pointermove',e=>target={x:e.clientX,y:e.clientY});
+cv.addEventListener('pointerdown',e=>target={x:e.clientX,y:e.clientY});
+
+$('start').onclick=()=>{AC=AC||new (window.AudioContext||window.webkitAudioContext)();reset();running=true;
+ $('overlay').style.display='none';say('Gaga boogie bat!');};
+
+function update(){
+ t++;
+ // move virus
+ const sp=4+P.power*.3;let dx=0,dy=0;
+ if(keys.ArrowLeft)dx--;if(keys.ArrowRight)dx++;if(keys.ArrowUp)dy--;if(keys.ArrowDown)dy++;
+ if(dx||dy){P.x+=dx*sp;P.y+=dy*sp;target=null}
+ else if(target){const ex=target.x-P.x,ey=target.y-P.y,d=Math.hypot(ex,ey);if(d>3){P.x+=ex/d*Math.min(sp,d);P.y+=ey/d*Math.min(sp,d)}}
+ P.x=Math.max(P.r,Math.min(W-P.r,P.x));P.y=Math.max(P.r,Math.min(H-P.r,P.y));
+ if(P.shield>0)P.shield--;if(hurtT>0)hurtT--;
+
+ // bacteria
+ for(let i=bac.length-1;i>=0;i--){const b=bac[i];b.a+=.05;b.x+=Math.cos(b.a)*.5;b.y+=Math.sin(b.a*1.3)*.5;
+  if(Math.hypot(b.x-P.x,b.y-P.y)<P.r+b.r){bac.splice(i,1);score+=10;burst(b.x,b.y,'#7CFF6B');beep(600+P.power*40,.1,'square',.12);
+   if(score%50===0){P.power++;P.r=Math.min(50,P.r+2);beep(880,.3,'triangle');say('Stronger!',1.5)}spawnBac()}}
+
+ // scarers chase
+ if(t%600===0)spawnScarer();
+ for(const s of scarers){const ex=P.x-s.x,ey=P.y-s.y,d=Math.hypot(ex,ey)||1;const f=P.shield>0?-1:1;
+  s.x+=ex/d*s.sp*f;s.y+=ey/d*s.sp*f;
+  if(d<P.r+s.r){if(P.shield>0||P.power>=8&&s.r<P.r){score+=50;burst(s.x,s.y,'#fff',20);beep(300,.2,'square');Object.assign(s,edgePos())}
+   else if(!hurtT)hurt()}}
+
+ // bubbles (shield)
+ if(t%700===300)bubbles.push({x:rnd(60,W-60),y:rnd(160,H-60),a:0});
+ for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];b.a+=.05;
+  if(Math.hypot(b.x-P.x,b.y-P.y)<P.r+24){bubbles.splice(i,1);P.shield=480;beep(500,.1);beep(1000,.3,'triangle');say('Wrapped up! Swim in the poo poo!',1.6)}}
+
+ // funny bird
+ bird.x+=bird.vx;bird.y=80+Math.sin(t/20)*20;
+ if(bird.x>W+100){bird.vx=-Math.abs(bird.vx)}if(bird.x<-100){bird.vx=Math.abs(bird.vx)}
+ if(--bird.poopT<=0){poos.push({x:bird.x,y:bird.y+20,vy:1,r:16});fart();bird.poopT=rnd(50,110)-Math.min(40,t/300);
+  if(Math.random()<.35){bird.talk=90;say(Math.random()<.5?'Gaga boogie bat!':'Poo poo poo poo poo!',2)}}
+ if(bird.talk>0)bird.talk--;
+ for(let i=poos.length-1;i>=0;i--){const p=poos[i];p.vy+=.08;p.y+=p.vy;
+  if(p.y>H+30){poos.splice(i,1);continue}
+  if(Math.hypot(p.x-P.x,p.y-P.y)<P.r+p.r){poos.splice(i,1);burst(p.x,p.y,'#8B5A2B',16);
+   if(P.shield>0){score+=25;beep(200,.15,'sine')}else if(!hurtT)hurt()}}
+
+ for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.x+=q.vx;q.y+=q.vy;if(--q.life<=0)parts.splice(i,1)}
+ $('score').textContent=score;$('power').textContent=P.power;$('lives').textContent=lives;
+ $('shieldPill').style.display=P.shield>0?'block':'none';
+}
+function hurt(){lives--;hurtT=90;fart();burst(P.x,P.y,'#FF6BCB',20);
+ if(lives<=0){running=false;say('Gaga boogie bat! Game over!');$('title').textContent='💩 Game Over! 💩';
+  $('msg').innerHTML=`Your virus got <b>${score}</b> points and power <b>${P.power}</b>!<br>Gaga boogie bat!`;
+  $('start').textContent='PLAY AGAIN';$('overlay').style.display='flex'}}
+
+function drawBg(){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#4a1530');g.addColorStop(1,'#2a0a1c');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='rgba(255,120,170,.08)';ctx.lineWidth=40;for(let i=0;i<6;i++){ctx.beginPath();
+  for(let x=0;x<=W;x+=20)ctx.lineTo(x,150+i*H/6+Math.sin(x/120+t/60+i)*30);ctx.stroke()}}
+function drawVirus(){const {x,y,r}=P;ctx.save();ctx.translate(x,y);ctx.rotate(t/40);
+ if(hurtT&&t%10<5)ctx.globalAlpha=.4;
+ ctx.strokeStyle='#C77DFF';ctx.lineWidth=4;ctx.fillStyle='#FF6BCB';
+ for(let i=0;i<10;i++){const a=i/10*Math.PI*2;ctx.beginPath();ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r);
+  ctx.lineTo(Math.cos(a)*(r+12),Math.sin(a)*(r+12));ctx.stroke();ctx.beginPath();ctx.arc(Math.cos(a)*(r+13),Math.sin(a)*(r+13),5,0,7);ctx.fill()}
+ const g=ctx.createRadialGradient(-r/3,-r/3,2,0,0,r);g.addColorStop(0,'#E0AAFF');g.addColorStop(1,'#7B2CBF');
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();ctx.rotate(-t/40);
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-r/3,-r/5,r/4,0,7);ctx.arc(r/3,-r/5,r/4,0,7);ctx.fill();
+ ctx.fillStyle='#000';ctx.beginPath();ctx.arc(-r/3,-r/5,r/8,0,7);ctx.arc(r/3,-r/5,r/8,0,7);ctx.fill();
+ ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,r/5,r/3,.2,Math.PI-.2);ctx.stroke();
+ if(P.shield>0){ctx.globalAlpha=P.shield<90&&t%10<5?.2:.5;ctx.strokeStyle='#6BE4FF';ctx.lineWidth=5;ctx.fillStyle='rgba(107,228,255,.15)';
+  ctx.beginPath();ctx.arc(0,0,r+22,0,7);ctx.fill();ctx.stroke()}
+ ctx.restore()}
+function drawBird(){const {x,y}=bird,dir=Math.sign(bird.vx);ctx.save();ctx.translate(x,y);ctx.scale(dir,1);
+ ctx.fillStyle='#FFD93D';ctx.beginPath();ctx.ellipse(0,0,30,24,0,0,7);ctx.fill();
+ ctx.fillStyle='#FFB703';ctx.beginPath();ctx.ellipse(-6,Math.sin(t/3)*10,18,9,-.4,0,7);ctx.fill();
+ ctx.fillStyle='#FF8C00';ctx.beginPath();ctx.moveTo(26,-4);ctx.lineTo(44,2);ctx.lineTo(26,8);ctx.fill();
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(14,-8,8,0,7);ctx.fill();ctx.fillStyle='#000';ctx.beginPath();ctx.arc(16+Math.sin(t/7)*2,-8,4,0,7);ctx.fill();
+ ctx.restore();
+ if(bird.talk>0){ctx.fillStyle='#fff';ctx.font='700 20px Fredoka';const s='Gaga boogie bat!',w=ctx.measureText(s).width+24;
+  const bx=Math.max(10,Math.min(W-w-10,x-w/2));ctx.beginPath();ctx.roundRect(bx,y+34,w,36,18);ctx.fill();
+  ctx.fillStyle='#4a1530';ctx.fillText(s,bx+12,y+59)}}
+function drawPoo(p){ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle='#8B5A2B';
+ [[0,8,16],[0,-2,12],[0,-11,8]].forEach(([a,b,r])=>{ctx.beginPath();ctx.ellipse(a,b,r,r*.7,0,0,7);ctx.fill()});
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-5,0,3,0,7);ctx.arc(5,0,3,0,7);ctx.fill();ctx.restore()}
+function draw(){drawBg();
+ for(const b of bac){ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.a);ctx.fillStyle=`hsl(${b.hue},80%,55%)`;
+  ctx.beginPath();ctx.roundRect(-b.r*1.4,-b.r*.7,b.r*2.8,b.r*1.4,b.r*.7);ctx.fill();
+  ctx.fillStyle='#000';ctx.beginPath();ctx.arc(-3,-2,2,0,7);ctx.arc(3,-2,2,0,7);ctx.fill();ctx.restore()}
+ for(const b of bubbles){ctx.save();ctx.translate(b.x,b.y+Math.sin(b.a)*6);ctx.strokeStyle='#6BE4FF';ctx.lineWidth=3;
+  ctx.fillStyle='rgba(107,228,255,.25)';ctx.beginPath();ctx.arc(0,0,22,0,7);ctx.fill();ctx.stroke();ctx.font='22px serif';ctx.textAlign='center';ctx.fillText('🛡️',0,8);ctx.restore()}
+ for(const s of scarers){ctx.save();ctx.translate(s.x,s.y);ctx.fillStyle=P.shield>0?'rgba(255,255,255,.5)':'#F1F1F1';
+  ctx.beginPath();for(let i=0;i<=20;i++){const a=i/20*Math.PI*2,rr=s.r+Math.sin(a*5+t/8)*4;ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}ctx.fill();
+  ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(-9,-4,5,8,0,0,7);ctx.ellipse(9,-4,5,8,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(0,12,8,P.shield>0?3:7,0,0,7);ctx.fill();ctx.restore()}
+ poos.forEach(drawPoo);drawVirus();drawBird();
+ for(const q of parts){ctx.globalAlpha=q.life/30;ctx.fillStyle=q.col;ctx.beginPath();ctx.arc(q.x,q.y,4,0,7);ctx.fill()}ctx.globalAlpha=1}
+function loop(){if(running)update();if(P)draw();else drawBg();requestAnimationFrame(loop)}
+loop();
+</script>
+</body>
+</html>
