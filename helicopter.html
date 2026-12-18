@@ -9,8 +9,9 @@
 <style>
   :root { --accent:#ffb703; --brown:#7b4a1e; --glass:rgba(255,255,255,.12); }
   * { box-sizing:border-box; margin:0; padding:0; }
-  body { font-family:'Fredoka',sans-serif; background:#0b1026; color:#fff; overflow:hidden; height:100vh; }
-  canvas { display:block; width:100vw; height:100vh; }
+  html, body { overscroll-behavior:none; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  body { font-family:'Fredoka',sans-serif; background:#0b1026; color:#fff; overflow:hidden; height:100vh; height:100dvh; position:fixed; inset:0; }
+  canvas { display:block; width:100vw; height:100vh; height:100dvh; touch-action:none; }
   #hud { position:fixed; top:14px; left:50%; transform:translateX(-50%); display:flex; gap:12px; pointer-events:none; }
   .pill { background:var(--glass); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.2); padding:8px 16px; border-radius:999px; font-weight:600; font-size:18px; box-shadow:0 4px 20px rgba(0,0,0,.25); }
   #powers { position:fixed; top:64px; left:50%; transform:translateX(-50%); display:flex; gap:8px; pointer-events:none; }
@@ -42,7 +43,7 @@
     <h1>🚁 Poo Copter</h1>
     <p>Rival helicopters are throwing 💩 and peeing everywhere! Dodge it all and survive as long as you can.</p>
     <div class="legend">
-      <span>⬆⬇⬅➡ / WASD – fly</span><span>🖱 / 👆 – drag to fly</span>
+      <span>⬆⬇⬅➡ / WASD – fly</span><span>🖱 mouse / 👆 drag anywhere</span>
       <span>🛡 Shield – immune 6s</span><span>🐢 Slow-mo – 5s</span>
       <span>❤️ Extra life</span><span>💥 Bomb – clears sky</span>
     </div>
@@ -74,9 +75,31 @@ let pointer = null;
 
 addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-cv.addEventListener('pointerdown', e => pointer = {x:e.clientX, y:e.clientY});
-cv.addEventListener('pointermove', e => { if (pointer || e.pointerType === 'mouse') pointer = {x:e.clientX, y:e.clientY}; });
-cv.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') pointer = null; });
+// Mouse: copter follows the cursor. Touch: copter moves with the finger's drag
+// (relative, 1:1) so it never hides under the finger and you can drag from anywhere.
+let touchId = null, lastTouch = null, touchDX = 0, touchDY = 0;
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (e.pointerType === 'mouse') { pointer = {x:e.clientX, y:e.clientY}; return; }
+  if (touchId !== null) return;               // ignore extra fingers
+  touchId = e.pointerId; lastTouch = {x:e.clientX, y:e.clientY};
+  try { cv.setPointerCapture(e.pointerId); } catch(_){}
+}, {passive:false});
+cv.addEventListener('pointermove', e => {
+  e.preventDefault();
+  if (e.pointerType === 'mouse') { pointer = {x:e.clientX, y:e.clientY}; return; }
+  if (e.pointerId !== touchId) return;
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  const p = evs.length ? evs[evs.length-1] : e;
+  touchDX += p.clientX - lastTouch.x; touchDY += p.clientY - lastTouch.y;
+  lastTouch = {x:p.clientX, y:p.clientY};
+}, {passive:false});
+function endTouch(e){ if (e.pointerId === touchId){ touchId = null; lastTouch = null; } }
+cv.addEventListener('pointerup', endTouch);
+cv.addEventListener('pointercancel', endTouch);
+cv.addEventListener('lostpointercapture', endTouch);
+// stop iOS Safari from scrolling / zooming the page while playing
+['touchstart','touchmove','gesturestart'].forEach(t => cv.addEventListener(t, e => e.preventDefault(), {passive:false}));
 
 clouds = Array.from({length:12}, () => ({x:Math.random()*innerWidth, y:Math.random()*innerHeight, s:40+Math.random()*80, v:.2+Math.random()*.6}));
 enemies = []; shots = []; items = []; particles = [];
@@ -86,7 +109,7 @@ function reset(){
   player = {x:W*0.5, y:H*0.7, vx:0, vy:0, tilt:0};
   enemies = []; shots = []; items = []; particles = [];
   time = 0; lives = 3; spawnT = 0; itemT = 6; shake = 0; invuln = 0;
-  power = {shield:0, slow:0};
+  power = {shield:0, slow:0}; touchDX = 0; touchDY = 0;
   updateHud();
 }
 
@@ -172,9 +195,11 @@ function update(dt){
   if (keys['arrowdown']||keys['s']) player.vy += acc*f;
   if (pointer){ player.vx += (pointer.x-player.x)*0.02*f; player.vy += (pointer.y-player.y)*0.02*f; }
   player.vx *= Math.pow(.85, f); player.vy *= Math.pow(.85, f);
-  player.x = Math.max(40, Math.min(W-40, player.x + player.vx*f));
-  player.y = Math.max(40, Math.min(H-30, player.y + player.vy*f));
-  player.tilt = player.vx * 0.04;
+  const TOUCH_GAIN = 1.4; // a little faster than the finger so small screens feel roomy
+  player.x = Math.max(40, Math.min(W-40, player.x + player.vx*f + touchDX*TOUCH_GAIN));
+  player.y = Math.max(40, Math.min(H-30, player.y + player.vy*f + touchDY*TOUCH_GAIN));
+  player.tilt = touchDX ? Math.max(-.5, Math.min(.5, touchDX*0.05)) : player.vx * 0.04;
+  touchDX = 0; touchDY = 0;
 
   // spawn
   spawnT -= dt;
