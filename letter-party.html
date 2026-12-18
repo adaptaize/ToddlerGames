@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Letter Party! – Alphabet, Numbers & Phonics Game for Kids</title>
+<meta name="description" content="A fun keyboard game for kids: find letters and numbers, or free-play to hear letter names and phonics sounds.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Fredoka',sans-serif;height:100vh;overflow:hidden;color:#fff;
+    background:linear-gradient(135deg,#6a5af9,#d66efd 50%,#ff8fab);background-size:300% 300%;
+    animation:bg 15s ease infinite;display:flex;flex-direction:column;align-items:center;justify-content:center;user-select:none}
+  body.free{background:linear-gradient(135deg,#00b4d8,#06d6a0 50%,#ffd166);background-size:300% 300%}
+  @keyframes bg{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
+  header{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:20px 30px;font-size:2rem}
+  .pill{background:rgba(255,255,255,.2);backdrop-filter:blur(10px);border-radius:999px;padding:8px 24px;box-shadow:0 8px 30px rgba(0,0,0,.15)}
+  #home-btn{font-size:1.4rem;padding:8px 24px;box-shadow:0 5px 0 #c9c3ff}
+  h1{font-size:2.6rem;text-shadow:0 4px 0 rgba(0,0,0,.15);margin-bottom:10px}
+  #card{margin:16px auto;width:min(52vh,80vw);height:min(52vh,80vw);border-radius:50px;display:flex;align-items:center;justify-content:center;
+    background:rgba(255,255,255,.18);backdrop-filter:blur(12px);border:4px solid rgba(255,255,255,.4);box-shadow:0 20px 60px rgba(0,0,0,.2);
+    animation:float 3s ease-in-out infinite}
+  @keyframes float{50%{transform:translateY(-14px)}}
+  #letter{font-size:min(36vh,55vw);font-weight:700;line-height:1;text-shadow:0 10px 0 rgba(0,0,0,.15)}
+  #letter.pop{animation:pop .6s}
+  #card.shake{animation:shake .4s}
+  @keyframes pop{0%{transform:scale(.3) rotate(-20deg)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-20px)}75%{transform:translateX(20px)}}
+  #hint{font-size:2rem;min-height:2.6rem}
+  #sub{font-size:2.6rem;min-height:3.2rem;letter-spacing:4px}
+  #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;
+    background:linear-gradient(135deg,#6a5af9,#d66efd,#ff8fab);z-index:10}
+  #start h1{font-size:5rem}
+  #start h2{font-size:1.8rem;opacity:.9}
+  button{font-family:inherit;font-size:2.5rem;padding:20px 60px;border:none;border-radius:999px;cursor:pointer;color:#6a5af9;background:#fff;
+    box-shadow:0 10px 0 #c9c3ff;transition:transform .1s}
+  button:hover{transform:scale(1.07)}
+  .row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+  .mode button{font-size:1.4rem;padding:12px 28px;box-shadow:0 6px 0 #c9c3ff;opacity:.55}.mode button.on{opacity:1}
+  #free-btn{color:#06a17a;box-shadow:0 10px 0 #a8f0d8}
+  .fx{position:fixed;pointer-events:none;z-index:5;font-size:3rem}
+  #big{position:fixed;font-size:6rem;z-index:6;pointer-events:none;opacity:0}
+  #big.show{animation:big 1.2s ease-out}
+  @keyframes big{0%{opacity:0;transform:scale(.2)}30%{opacity:1;transform:scale(1.3)}80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1) translateY(-80px)}}
+  .hidden{display:none!important}
+  .stage{display:flex;align-items:center;justify-content:center;gap:30px}
+  .buddy-wrap{position:relative;display:flex;flex-direction:column;align-items:center}
+  .buddy svg{width:min(30vh,26vw);height:auto;filter:drop-shadow(0 14px 10px rgba(0,0,0,.25));overflow:visible}
+  .buddy{animation:bob 1.6s ease-in-out infinite;transform-origin:bottom center}
+  @keyframes bob{50%{transform:translateY(-8px) rotate(2deg)}}
+  .buddy.happy{animation:hop .5s ease-in-out 3}
+  @keyframes hop{0%,100%{transform:translateY(0) scale(1,1)}20%{transform:scale(1.1,.9)}50%{transform:translateY(-60px) scale(.95,1.08) rotate(-6deg)}}
+  .buddy.sad{animation:sad 1.2s ease-in-out}
+  @keyframes sad{30%,70%{transform:rotate(-12deg) translateY(6px)}}
+  .buddy .wl,.buddy .wr{transform-box:fill-box}
+  .buddy .wl{transform-origin:right center}.buddy .wr{transform-origin:left center}
+  .buddy.happy .wl{animation:flapL .15s ease-in-out infinite alternate}
+  .buddy.happy .wr{animation:flapR .15s ease-in-out infinite alternate}
+  @keyframes flapL{to{transform:rotate(35deg)}}@keyframes flapR{to{transform:rotate(-35deg)}}
+  .buddy .eye{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
+  @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+  #bubble{background:#fff;color:#6a5af9;font-size:1.6rem;padding:12px 22px;border-radius:24px;max-width:300px;margin-bottom:14px;
+    box-shadow:0 8px 20px rgba(0,0,0,.15);position:relative;min-height:1em;transition:opacity .3s}
+  #bubble:after{content:'';position:absolute;bottom:-14px;left:50%;margin-left:-10px;border:10px solid transparent;border-top-color:#fff;border-bottom:0}
+  #bubble:empty{opacity:0}
+  #start .buddy svg{width:180px}
+  /* on-screen pad for phones & tablets (no physical keyboard) */
+  #pad{display:none;position:fixed;left:0;right:0;bottom:0;padding:10px 10px calc(10px + env(safe-area-inset-bottom));gap:10px;justify-content:center;flex-wrap:wrap;z-index:4;
+    background:rgba(255,255,255,.18);backdrop-filter:blur(10px)}
+  #pad button{font-size:2.4rem;padding:8px 0;width:min(22vw,110px);box-shadow:0 6px 0 #c9c3ff;touch-action:manipulation}
+  #pad.grid button{font-size:1.3rem;width:min(10.5vw,56px);padding:8px 0;box-shadow:0 4px 0 #c9c3ff}
+  @media (pointer:coarse){
+    body.playing #pad{display:flex}
+    body.playing main{padding-bottom:110px}
+    body.playing.free main{padding-bottom:180px}
+    #card{width:min(34vh,60vw);height:min(34vh,60vw)}
+    #letter{font-size:min(24vh,42vw)}
+    h1{font-size:1.8rem}#start h1{font-size:2.6rem}
+    header{padding:10px 14px;font-size:1.3rem}
+    #hint,#sub{font-size:1.3rem;min-height:1.7rem}
+    button{font-size:1.6rem;padding:14px 34px}
+  }
+</style>
+</head>
+<body>
+<section id="start">
+  <div class="buddy"></div>
+  <h1>🎈 Letter Party with Sunny! 🎈</h1>
+  <h2>🎯 Find the Key game</h2>
+  <div class="row mode">
+    <button id="mode-upper" class="on">ABC</button>
+    <button id="mode-lower">abc</button>
+    <button id="mode-order">A → Z in order</button>
+    <button id="mode-num">123</button>
+    <button id="mode-mix">ABC + 123</button>
+  </div>
+  <div class="row">
+    <button id="play-btn">▶ Find the Key!</button>
+    <button id="free-btn">🔤 Press &amp; Hear</button>
+  </div>
+</section>
+
+<header><div class="pill" id="stars">⭐ 0</div><button id="home-btn">🏠 Home</button><div class="pill" id="streak">🔥 0</div></header>
+<main style="text-align:center">
+  <h1 id="prompt">Find this letter!</h1>
+  <div class="stage">
+    <div id="card"><div id="letter">A</div></div>
+    <div class="buddy-wrap"><div id="bubble"></div><div class="buddy" id="buddy"></div></div>
+  </div>
+  <p id="hint"></p>
+  <p id="sub"></p>
+</main>
+<div id="big"></div>
+<div id="pad" aria-label="On-screen keys"></div>
+
+<script>
+const ABC='ABCDEFGHIJKLMNOPQRSTUVWXYZ', NUM='0123456789';
+const words={A:'Apple 🍎',B:'Ball ⚽',C:'Cat 🐱',D:'Dog 🐶',E:'Elephant 🐘',F:'Fish 🐟',G:'Goat 🐐',H:'Horse 🐴',I:'Igloo 🛖',J:'Juice 🧃',K:'Kite 🪁',L:'Lion 🦁',M:'Monkey 🐵',N:'Nest 🪺',O:'Octopus 🐙',P:'Penguin 🐧',Q:'Queen 👑',R:'Rainbow 🌈',S:'Sun ☀️',T:'Tiger 🐯',U:'Umbrella ☂️',V:'Violin 🎻',W:'Whale 🐳',X:'Fox 🦊',Y:'Yo-yo 🪀',Z:'Zebra 🦓'};
+// spoken phonics approximations for speech synthesis
+const phon={A:'ah',B:'buh',C:'kuh',D:'duh',E:'eh',F:'fff',G:'guh',H:'huh',I:'ih',J:'juh',K:'kuh',L:'lll',M:'mmm',N:'nnn',O:'ah',P:'puh',Q:'kwuh',R:'rrr',S:'sss',T:'tuh',U:'uh',V:'vvv',W:'wuh',X:'ks',Y:'yuh',Z:'zzz'};
+const phonShow={A:'/a/',B:'/b/',C:'/k/',D:'/d/',E:'/e/',F:'/f/',G:'/g/',H:'/h/',I:'/i/',J:'/j/',K:'/k/',L:'/l/',M:'/m/',N:'/n/',O:'/o/',P:'/p/',Q:'/kw/',R:'/r/',S:'/s/',T:'/t/',U:'/u/',V:'/v/',W:'/w/',X:'/ks/',Y:'/y/',Z:'/z/'};
+const numNames=['zero','one','two','three','four','five','six','seven','eight','nine'];
+const numEmoji=['🫙','🍎','🐤','🎈','⭐','🍓','🐠','🍪','🌸','🚗'];
+const cheers=['Great job!','Awesome!','You did it!','Super!','Wow!','Yay!','Amazing!'];
+const emojis=['⭐','🎉','🎈','🌟','💖','🦄','🍭','🚀','🌈','🐶','🐱','🦋'];
+const colors=['#ffd166','#06d6a0','#ef476f','#118ab2','#ffffff','#f78c6b'];
+let mode='upper',game=null,target='A',idx=0,stars=0,streak=0,locked=false;
+const $=id=>document.getElementById(id);
+const isNum=c=>NUM.includes(c);
+
+// ---- Sunny: pixel-art version of the toy bird ----
+const PAL={Y:'#ffbe2e',O:'#f5a20f',K:'#1d1d1d',P:'#ff9fbf',M:'#d6336c',G:'#8fd14f',D:'#1f7a4d',S:'#6c757d'};
+const BODY=['......OY......','.....YYOY.....','....YYYYYO....','...OYYYYYYY...','..YYYYYYYYYO..','..YYYYYYYYYY..','..YYKYYYYKYY..','..YYKYMMYKYY..','..YPKMMMMKPY..','..YYYYMMYYYY..','..GGGGGGGGGG..','.GGGGGGGGGGGG.','.GDGGGGGGGGDG.','..GGGDGGDGGG..','...GGGDDGGG...','.....GGGG.....'];
+const WING=['..YY','.YSY','YYSY','YSYY','.YY.'];
+function buddySVG(){let r='';const px=(x,y,c,cls='')=>`<rect class="${cls}" x="${x}" y="${y}" width="1.04" height="1.04" fill="${PAL[c]}"/>`;
+  BODY.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.')r+=px(x+3,y,c,c==='K'?'eye':'')}));
+  let wl='',wr='';WING.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.'){wl+=px(x+1,y+8,c);wr+=px(18-x,y+8,c)}}));
+  return `<svg viewBox="0 0 21 17" shape-rendering="crispEdges"><g class="wl">${wl}</g><g class="wr">${wr}</g>${r}</svg>`}
+document.querySelectorAll('.buddy').forEach(b=>b.innerHTML=buddySVG());
+let moodT;function mood(m){const b=$('buddy');b.classList.remove('happy','sad');void b.offsetWidth;if(m)b.classList.add(m);clearTimeout(moodT);moodT=setTimeout(()=>b.classList.remove('happy','sad'),1600)}
+function talk(t){$('bubble').textContent=t}
+
+['upper','lower','order','num','mix'].forEach(m=>$('mode-'+m).onclick=()=>{mode=m;document.querySelectorAll('.mode button').forEach(b=>b.classList.remove('on'));$('mode-'+m).classList.add('on')});
+$('play-btn').onclick=()=>{game='find';$('start').classList.add('hidden');document.body.classList.remove('free');document.body.classList.add('playing');
+  $('stars').classList.remove('hidden');$('streak').classList.remove('hidden');idx=0;next()};
+$('free-btn').onclick=()=>{game='free';$('start').classList.add('hidden');document.body.classList.add('free','playing');
+  $('stars').classList.add('hidden');$('streak').classList.add('hidden');
+  $('prompt').textContent='Press any letter or number!';$('letter').textContent='👋';$('hint').textContent='';$('sub').textContent='';
+  fullPad();
+  talk('Hi! I\'m Sunny! Press a key!');say('Hi! I am Sunny! Press any letter or number!')};
+$('home-btn').onclick=()=>{game=null;speechSynthesis.cancel();document.body.classList.remove('playing');$('start').classList.remove('hidden')};
+
+// ---- touch pad ----
+const pad=$('pad');
+function padKeys(keys,grid){pad.classList.toggle('grid',grid);
+  pad.innerHTML=keys.map(k=>`<button data-k="${k}">${mode==='lower'&&!isNum(k)?k.toLowerCase():k}</button>`).join('')}
+function fullPad(){padKeys([...ABC,...NUM],true)}
+function choicePad(){const pool=isNum(target)?NUM:ABC, set=new Set([target]);
+  while(set.size<4)set.add(pool[Math.floor(Math.random()*pool.length)]);
+  padKeys([...set].sort(()=>Math.random()-.5),false)}
+pad.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();handleKey(b.dataset.k)});
+
+let ac;function tone(freqs,dur=.15,type='triangle'){ac=ac||new AudioContext();freqs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.25,ac.currentTime+i*dur);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+i*dur+dur*1.5);o.connect(g).connect(ac.destination);o.start(ac.currentTime+i*dur);o.stop(ac.currentTime+i*dur+dur*1.6)})}
+function say(...parts){speechSynthesis.cancel();parts.forEach(t=>{const u=new SpeechSynthesisUtterance(t);u.rate=.8;u.pitch=1.3;speechSynthesis.speak(u)})}
+function showChar(c,lower){const el=$('letter');el.textContent=lower?c.toLowerCase():c;el.style.color=colors[Math.floor(Math.random()*5)];
+  el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}
+function countRow(n){return n===0?'nothing! 🫙':Array(n).fill(numEmoji[n]).join('')}
+
+function next(){
+  const pool=mode==='num'?NUM:mode==='mix'?ABC+NUM:ABC;
+  if(mode==='order'){target=ABC[idx%26];idx++}else{let n;do{n=pool[Math.floor(Math.random()*pool.length)]}while(n===target);target=n}
+  $('prompt').textContent=isNum(target)?'Find this number!':'Find this letter!';
+  showChar(target,mode==='lower');$('hint').textContent='';$('sub').textContent='';locked=false;
+  choicePad();
+  talk('Can you find '+(mode==='lower'?target.toLowerCase():target)+'?');
+  say('Press '+(isNum(target)?'number '+numNames[target]:target));
+}
+
+document.addEventListener('keydown',e=>{
+  if(!game)return;
+  const k=e.key.toUpperCase();if(k.length!==1||!/[A-Z0-9]/.test(k))return;
+  e.preventDefault();handleKey(k);
+});
+function handleKey(k){
+  if(!game)return;
+  if(game==='free'){freePress(k);return}
+  if(locked)return;
+  if(k===target){win()}else{
+    streak=0;$('streak').textContent='🔥 0';
+    tone([220,180],.12,'sine');
+    const c=$('card');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');
+    const nm=isNum(target)?numNames[target]:target, got=isNum(k)?numNames[k]:k;
+    $('hint').textContent='That was '+k+'. Try again! Look for '+target;
+    mood('sad');talk('Oops! That\'s '+k+'. Try again!');
+    say('That is '+got+'. Find '+nm);
+  }
+}
+
+function freePress(k){
+  showChar(k,false);tone([440+Math.random()*400],.1);mood('happy');
+  const big=$('big');
+  if(isNum(k)){const n=+k;
+    $('prompt').textContent=numNames[n].toUpperCase();talk('Let\'s count to '+numNames[n]+'!');
+    $('hint').textContent=k+' is '+numNames[n];$('sub').textContent=countRow(n);
+    const counting=n?Array.from({length:n},(_,i)=>numNames[i+1]).join(', '):'';
+    say(numNames[n]+'!', n?'Let\'s count. '+counting:'Zero means nothing!');
+    big.textContent=numEmoji[n];
+  }else{
+    $('prompt').textContent=k+' '+k.toLowerCase();
+    $('hint').textContent=k+' says '+phonShow[k]+'  '+phon[k]+'!';
+    talk(k+' says '+phon[k]+'!');
+    $('sub').textContent=k+' is for '+words[k];
+    say(k+'.', k+' says '+phon[k]+', '+phon[k]+'.', words[k].split(' ')[0].toLowerCase()+'!');
+    big.textContent=words[k].split(' ').pop();
+  }
+  big.style.left=(Math.random()*(innerWidth-150))+'px';big.style.top=(Math.random()*(innerHeight-200)+60)+'px';
+  big.classList.remove('show');void big.offsetWidth;big.classList.add('show');
+  miniBurst();
+}
+
+function win(){
+  locked=true;stars++;streak++;
+  $('stars').textContent='⭐ '+stars;$('streak').textContent='🔥 '+streak;
+  tone([523,659,784,1047]);
+  mood('happy');talk(cheers[Math.floor(Math.random()*cheers.length)]+' 🎉');
+  const cheer=cheers[Math.floor(Math.random()*cheers.length)], big=$('big');
+  if(isNum(target)){const n=+target;
+    $('hint').textContent=target+' is '+numNames[n];$('sub').textContent=countRow(n);
+    say(cheer+' That is '+numNames[n]);big.textContent=numEmoji[n];
+  }else{
+    $('hint').textContent=target+' is for '+words[target];
+    say(cheer+' '+target+' is for '+words[target].split(' ')[0]);big.textContent=words[target].split(' ').pop();
+  }
+  big.style.left=(innerWidth/2-50)+'px';big.style.top=(innerHeight/2-60)+'px';
+  big.classList.remove('show');void big.offsetWidth;big.classList.add('show');
+  const anim=stars%5===0?fireworks:[confetti,balloons,stars_][Math.floor(Math.random()*3)];anim();
+  setTimeout(next,2600);
+}
+
+function spawn(ch,x,y,kf,dur){const d=document.createElement('div');d.className='fx';d.textContent=ch;d.style.left=x+'px';d.style.top=y+'px';document.body.appendChild(d);d.animate(kf,{duration:dur,easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>d.remove()}
+function miniBurst(){const cx=innerWidth/2,cy=innerHeight/2;for(let i=0;i<12;i++){const a=i/12*Math.PI*2;spawn(emojis[Math.floor(Math.random()*emojis.length)],cx,cy,[{transform:'translate(0,0) scale(.4)'},{transform:`translate(${Math.cos(a)*300}px,${Math.sin(a)*300}px) scale(1)`,opacity:0}],1000)}}
+function confetti(){const W=innerWidth,H=innerHeight;for(let i=0;i<60;i++){const d=document.createElement('div');d.className='fx';Object.assign(d.style,{width:'14px',height:'20px',background:colors[i%6],left:W/2+'px',top:H/2+'px',borderRadius:'3px'});document.body.appendChild(d);const a=Math.random()*Math.PI*2,r=200+Math.random()*400;d.animate([{transform:'translate(0,0) rotate(0)'},{transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r+300}px) rotate(${Math.random()*1080}deg)`,opacity:0}],{duration:1800,easing:'cubic-bezier(.1,.8,.3,1)'}).onfinish=()=>d.remove()}}
+function balloons(){const W=innerWidth,H=innerHeight;for(let i=0;i<15;i++)setTimeout(()=>spawn(['🎈','🎈','🎉','🦄'][i%4],Math.random()*W,H,[{transform:'translateY(0)'},{transform:`translate(${Math.random()*100-50}px,${-H-100}px)`}],2500),i*60)}
+function stars_(){const W=innerWidth,H=innerHeight;for(let i=0;i<25;i++)spawn(emojis[i%emojis.length],Math.random()*W,-60,[{transform:'translateY(0) rotate(0)'},{transform:`translateY(${H+100}px) rotate(360deg)`}],1800+Math.random()*800)}
+function fireworks(){say('Wow! '+stars+' stars!');const W=innerWidth,H=innerHeight;for(let b=0;b<4;b++)setTimeout(()=>{const cx=Math.random()*W*.8+W*.1,cy=Math.random()*H*.5+50;tone([784,1047,1319],.08);for(let i=0;i<20;i++){const a=i/20*Math.PI*2;spawn(['✨','⭐','💖'][i%3],cx,cy,[{transform:'translate(0,0) scale(.5)'},{transform:`translate(${Math.cos(a)*180}px,${Math.sin(a)*180}px) scale(1.2)`,opacity:0}],1200)}},b*400)}
+</script>
+</body>
+</html>
